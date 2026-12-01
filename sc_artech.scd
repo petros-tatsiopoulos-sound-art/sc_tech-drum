@@ -69,10 +69,10 @@ sigh1 = sigh1+ (Osc.ar(~w.bufnum,freq, phase:php +0.5pi, mul:1).fold2(limit));
 };
 envh=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freq)), levelScale:1);
 envb=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
-Out.ar(0, FreeVerb.ar(sigb.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
-Out.ar(1, FreeVerb.ar(sigb1.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
-Out.ar(0, FreeVerb.ar(sigh.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
-Out.ar(1,FreeVerb.ar( sigh1.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envh));
+Out.ar(1, LeakDC.ar(FreeVerb.ar( sigh1.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envh));
 
 }.play
 );
