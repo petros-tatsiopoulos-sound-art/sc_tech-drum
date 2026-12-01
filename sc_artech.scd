@@ -1,0 +1,272 @@
+s.boot
+
+(
+~count=1024;
+thisThread.randSeed = 1923;
+~a=~count.collect{pi.rand2};
+~b=~count.collect{0.5pi.rand2};
+~theta=~count.collect{|i| ~a.[i]};
+~phi=~count.collect{|i| ~b.[i]};
+)
+
+
+({
+
+}.play;
+)
+
+
+(
+Buffer.freeAll;
+(~n=1.neg;
+~array=28.collect{var set;~n=~n+1; set=2.pow(~n/56); ((cos(set*pi) * cos(set*0.5pi))*(sin(set*pi) * cos(set*0.5pi))*(sin((set*0.5pi))))};
+~bufferSize = 2048*4;
+~signalSize = 1024*4);
+(~nr=1.neg;
+~arrayr=496.collect{var set;~nr=~nr+1; set=2.pow(~nr/992); ((cos(set*pi) * cos(set*0.5pi))*(sin(set*pi) * cos(set*0.5pi))*(sin((set*0.5pi))))};
+~bufferSizer = 2048*8;
+~signalSizer = 1024*8);
+
+( ~wp= Buffer.alloc(s,~bufferSize);
+{var signal, wt, ph=[0pi];
+signal=Signal.sineFill(~signalSize,~array,ph);
+wt = signal.asWavetable;
+~wp.loadCollection(wt);
+signal.plot;
+}.value;
+);
+( ~w= Buffer.alloc(s,~bufferSizer);
+{var signal, wt, ph=[0pi];
+signal=Signal.sineFill(~signalSizer,~arrayr,ph);
+wt = signal.asWavetable;
+~w.loadCollection(wt);
+signal.plot;
+}.value;
+);
+)
+
+(
+////////definitions
+(~g = (2pi - (2pi / ((1 + 5.sqrt) / 2)));
+~si = (2pi - (2pi / ((1 + 2.sqrt)))));
+)
+//BPF.ar((Osc.ar(~w.bufnum, (freq * temper), phase:ph, mul:amps).abs*SinOsc.ar((freq * temper), phase:ph, mul:amps)), (freq * temper), rez);
+
+(
+{
+var  ph=0, iter=1, freq, freqb, limit=1, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
+
+iter.do{
+freqb = (200/60/2);
+freq = (200/60);
+//php = (php + ~g).wrap2(pi);
+//php = (php + (pi/iter));
+//php = (php +LFSaw.ar(16, mul:(pi/iter)).abs.round((pi/iter)));
+sigb = sigb + (Osc.ar(~wp.bufnum,freq , phase:php, mul:2).fold2(limit));
+sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freq, phase:php +0.0001pi, mul:2).fold2(limit));
+sigh = sigh + (Osc.ar(~w.bufnum,freq , phase:php, mul:1).fold2(limit));
+sigh1 = sigh1+ (Osc.ar(~w.bufnum,freq, phase:php +0.5pi, mul:1).fold2(limit));
+};
+envh=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freq)), levelScale:10);
+envb=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:10);
+Out.ar(0, FreeVerb.ar(sigb.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
+Out.ar(1, FreeVerb.ar(sigb1.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
+Out.ar(0, FreeVerb.ar(sigh.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
+Out.ar(1,FreeVerb.ar( sigh1.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
+///Out.ar(0,Mix.ar([sig,sig1]));
+}.play
+);
+////////////osc
+
+(
+{
+	var  ph=0, iter=1, freq, rect=4, limit=0.01,php=0, sig=0, sig1=0,res=0.1;
+//BPF.ar((Osc.ar(~w.bufnum, (freq * temper), phase:ph, mul:amps).abs*SinOsc.ar((freq * temper), phase:ph, mul:amps)), (freq * temper), rez);
+iter.do{
+
+		// ph = (ph + ~g).wrap2(pi);
+	//php = (php + (pi/iter));
+
+		freq = (180/60)*2;
+		freq=110;
+		sig = sig + (Osc.ar(~w.bufnum,freq , phase:php, mul:1).fold2(limit));
+		sig1 = sig1+ (Osc.ar(~w.bufnum,freq, phase:php +05pi, mul:1).fold2(limit));
+	};
+	Out.ar(0,BPF.ar(sig,freq,res,res.sqrt.reciprocal * limit.sqrt.reciprocal )*20);
+Out.ar(1,BPF.ar(sig1,freq,res,res.sqrt.reciprocal * limit.sqrt.reciprocal )*20);
+
+	//	Out.ar(0,Mix.ar([sig,sig1]));
+}.play
+)
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////tonal simplex////////////////
+/*~ttheta=[1.57079633, -1.57079633,  1.57079633, -1.57079633,
+  0.55357436,  2.58801829, -0.55357436, -2.58801829,
+  0.00000000,  3.14159265,  0.00000000,  3.14159265];
+~tphi=[1.01722197,  1.01722197, -1.01722197, -1.01722197,
+  0.00000000,  0.00000000,  0.00000000,  0.00000000,
+  0.55357436,  0.55357436, -0.55357436, -0.55357436];*/
+///animatory modulation on tona array/// and abstract generative animation
+/*//////////////////////////////////////////////randomset
+(
+~count=1024;
+thisThread.randSeed = 1923;
+~a=~count.collect{pi.rand2};
+~b=~count.collect{0.5pi.rand2};
+~theta=~count.collect{|i| ~a.[i]};
+~phi=~count.collect{|i| ~b.[i]};
+)*/
+/*////////////////////icosahedron
+(
+~ttheta=[1.57079633, -1.57079633,  1.57079633, -1.57079633,
+  0.55357436,  2.58801829, -0.55357436, -2.58801829,
+  0.00000000,  3.14159265,  0.00000000,  3.14159265];
+~tphi=[1.01722197,  1.01722197, -1.01722197, -1.01722197,
+  0.00000000,  0.00000000,  0.00000000,  0.00000000,
+  0.55357436,  0.55357436, -0.55357436, -0.55357436];
+12.do{~tphi=~tphi++~tphi};
+12.do{~ttheta=~ttheta++~ttheta};
+)*/
+/*
+(~dvtn = 0.0001pi.rand2;
+//~dvtn =0;
+~ttheta=[45.degrad+~dvtn.rand2, 45.neg.degrad+~dvtn.rand2,
+			135.degrad+~dvtn.rand2, 135.neg.degrad+~dvtn.rand2];
+~tphi=[35.26439.degrad+~dvtn.rand2, 35.26439.neg.degrad+~dvtn.rand2,
+		35.26439.neg.degrad+~dvtn.rand2, 35.26439.degrad+~dvtn.rand2];
+
+8.do{~tphi=~tphi++~tphi};
+8.do{~ttheta=~ttheta++~ttheta};
+);
+//~count=~ttheta.size;
+///////scale seq
+({
+var n = 2048;
+~idx = Array.fill(n, { |i|
+((i / (n - 1)).linexp(0, 1, 1000, 1) - 1).round.asInteger
+});
+~idx1 = Array.fill(n, { |i|
+((i / (n - 1)).linexp(0, 1, 2000, 1) - 1).round.asInteger
+});
+//~idx.postln;
+}.defer;
+);
+1.wait;
+~idx=~idx++~idx.reverse;
+~idx1=~idx1++~idx1.reverse;
+~s1=Pseq(~idx,inf).asStream;
+~s2=Pseq(~idx1,inf).asStream;
+
+//~scset = 256.collect{var n=1.neg; n=n+1};
+////
+0.01.wait;
+({
+var data = [], window, view, plot0, graph, run=true, ssize=1000, indx=0, polytope=128, axis = 0,k=0;
+var g=(2pi - (2pi / ((1 + 5.sqrt) / 2))), s=(2pi - (2pi / ((1 + 2.sqrt)))), cv_temp=992, radia=1, cx,cy,cz;
+var theta, phi, az, el, x, y, z, space=0.5pi, mx, my, cth, cel, sth, sel, control, angle=0.5pi, t1,t2,t3,set,rset;
+var sx1, sy1, sz1, s1=750, naz1, nel1, sx2, sy2, sz2, s2=1, naz2, nel2, coordinates=[],s0=(ssize/12),set1 ,set2;
+var m1=k, n1=(k+1), m2=(k+2), n2=(k+3), m3=(k+3), n3=(k+4), sound_data;
+
+////////////////////////
+Routine({loop{
+k=0;
+m1=k;
+n1=(k+0);
+m2=(k+1);
+n2=(k+1);
+m3=(k+2);
+n3=(k+2);
+//////polytope
+indx=0;
+data=[];
+coordinates=[];
+~note_data=[];
+polytope.do{
+////////////////////////data return
+//theta = ~theta.[indx];
+//phi = ~phi.[indx];
+theta = ~ttheta.[indx.wrap(0,127)];
+phi = ~tphi.[indx.wrap(0,127)];
+//////////////////////////////
+az = theta;
+el = phi;
+//////////////////////////////////////////////////
+//cth = ((m * cos(az)) + cos(m * az));
+//cel = ((n * cos(el)) + cos(n * el));
+//sth = ((m * sin(az)) + sin(m * az));
+//sel = ((n * sin(el)) + sin(n * el));
+////////////////////////
+set = (((Complex(cos(az*m1),cos(az*m1)).rho * Complex(cos(el*n1),cos(el*n1)).rho)) +
+		((Complex(sin(az*m1),cos(az*m1)).rho * Complex(cos(el*n1),cos(el*n1)).rho)) +
+		(Complex(sin(el*n1),sin(el*n1)).rho))/2.sqrt;
+////////////////////////
+x = ((cos(az)*cos(el)) * set) * s0;
+y = ((sin(az)*cos(el)) * set) * s0;
+z = (sin(el)*set) * s0;
+//x = ((cth *  cel) * set) * s0;
+//y = ((sth *  cel) * set) * s0;
+//z = (sel * set ) * s0;
+//////////////////////////////////////////sat
+naz1= (az + pi.rand2);
+nel1= (el + 0.5pi.rand2);
+set1 = (((Complex(cos(naz1*m2),cos(naz1*m2)).rho * Complex(cos(nel1*n2),cos(nel1*n2)).rho)) +
+((Complex(sin(naz1*m2),cos(naz1*m2)).rho * Complex(cos(nel1*n2),cos(nel1*n2)).rho)) +
+(Complex(sin(nel1*n2),sin(nel1*n2)).rho))/2.sqrt;
+////////////////////////
+sx1 = x + (cos(naz1)*cos(nel1)*s1*set1);
+sy1 = y + (sin(naz1)*cos(nel1)*s1*set1);
+sz1 = z + (sin(nel1)*s1*set1);
+////////////////////////
+naz2= (naz1 + pi.rand2);
+nel2= (nel1 + 0.5pi.rand2);
+set2 = (((Complex(cos(naz2*m3),cos(naz2*m3)).rho * Complex(cos(nel2*n3),cos(nel2*n3)).rho)) +
+((Complex(sin(naz2*m3),cos(naz2*m3)).rho * Complex(cos(nel2*n3),cos(nel2*n3)).rho)) +
+(Complex(sin(nel2*n3),sin(nel2*n3)).rho))/2.sqrt;
+////////////////////////
+////////////////////////
+sx2 = sx1 + (cos(naz2)*cos(nel2)*s2*set2);
+sy2 = sy1 + (sin(naz2)*cos(nel2)*s2*set2);
+sz2 = sz1 + (sin(nel2)*s2*set2);
+////////////////////////
+indx = indx + 1;
+/////////////////////////////////////////////////data clock set
+data=data++[[sx2,sy2,sz2]];
+~note_data=~note_data++[[sx2,sy2,sz2]];
+};
+s1 = ~s1.next;
+s2 =	~s2.next;
+//s1=(s1-1).wrap(100,750);
+//s2=(s2-1).wrap(1,20);
+s1=(s1+0.999.rand2);
+s2=(s2+1.999.rand2);
+coordinates=coordinates++data;
+~scset=(~note_data.[polytope.rand] / 250).abs.round(1).asInteger;
+~nx = (~note_data.[0] /1000);
+~ny = (~note_data.[1] /1000);
+~nz = (~note_data.[2] /1000);
+//view.refresh;
+(1/4).wait;
+}}).play(AppClock);
+
+////////////////////////window and plotter..
+window = Window.new("plotnest1", Rect(40, 40, ssize, ssize)).front;
+view = UserView.new(window, Rect(0, 0, ssize, ssize)).background_(Color.black);
+plot0 = ScatterView3d(view, Rect(0, 0, ssize, ssize), coordinates, [ssize.neg, ssize].asSpec);
+////////////////////////
+plot0.drawMethod = \fillRect;
+plot0.symbolColor = Color.white;
+plot0.symbolSize = 2;
+plot0.background = Color.black;
+////////////////////////
+Routine({loop{
+{
+plot0.data=coordinates.clip2(ssize/2.sqrt);
+axis = axis + (pi/128);
+plot0.rot(axis, axis, axis);
+view.refresh;
+}.defer;
+(1/4).wait;
+ }
+}).play(AppClock);
+////////////////////////
+}.defer);*/
