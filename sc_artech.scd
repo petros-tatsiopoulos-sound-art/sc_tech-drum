@@ -32,7 +32,7 @@ Buffer.freeAll;
 signal=Signal.sineFill(~signalSize,~array,ph);
 wt = signal.asWavetable;
 ~wp.loadCollection(wt);
-signal.plot;
+//signal.plot;
 }.value;
 );
 ( ~w= Buffer.alloc(s,~bufferSizer);
@@ -40,7 +40,7 @@ signal.plot;
 signal=Signal.sineFill(~signalSizer,~arrayr,ph);
 wt = signal.asWavetable;
 ~w.loadCollection(wt);
-signal.plot;
+//signal.plot;
 }.value;
 );
 )
@@ -54,7 +54,7 @@ signal.plot;
 
 (
 {
-var  ph=0, iter=1, freq, freqb, limit=1, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
+var  ph=0, iter=1, freq, freqb, limit=0.5, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
 
 iter.do{
 freqb = (200/60/2);
@@ -67,13 +67,13 @@ sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freq, phase:php +0.0001pi, mul:2).fold2(limit)
 sigh = sigh + (Osc.ar(~w.bufnum,freq , phase:php, mul:1).fold2(limit));
 sigh1 = sigh1+ (Osc.ar(~w.bufnum,freq, phase:php +0.5pi, mul:1).fold2(limit));
 };
-envh=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freq)), levelScale:10);
-envb=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:10);
-Out.ar(0, FreeVerb.ar(sigb.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
-Out.ar(1, FreeVerb.ar(sigb1.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
-Out.ar(0, FreeVerb.ar(sigh.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
-Out.ar(1,FreeVerb.ar( sigh1.fold2(2.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
-///Out.ar(0,Mix.ar([sig,sig1]));
+envh=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freq)), levelScale:1);
+envb=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
+Out.ar(0, FreeVerb.ar(sigb.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
+Out.ar(1, FreeVerb.ar(sigb1.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envb);
+Out.ar(0, FreeVerb.ar(sigh.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
+Out.ar(1,FreeVerb.ar( sigh1.fold2(3.sqrt), 0.333,0.7, mul:limit.sqrt.reciprocal) * limit.sqrt.reciprocal * envh);
+
 }.play
 );
 ////////////osc
