@@ -189,9 +189,15 @@ wt = signal.asWavetable;
 
 (
 SynthDef(\wave, {
-var x, y, z, az, el, angle, mx, my, control, tx, ty, tz, iter=16, return=0, m=1, drive, mix=1, gain=1;
-var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2))), si=(2pi - (2pi / ((1 + 2.sqrt))));
-var az=0, el=0, sig1, sig2, fund, temper, ret=0, hx, hy, hz;
+arg m=2, drive=0.7, mix=0.33, gain=0.5, flpn=55, fund=220;
+var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
+var si=(2pi - (2pi / ((1 + 2.sqrt))));
+var az=0, el=0, ret=0, iter=31, return=0;
+var x, y, z, angle, mx, my, control, amp;
+var tx, ty, tz, hx, hy, hz, sig1, sig2, temper;
+var out1 = NamedControl.kr(\out1, [1,0]);
+var out2 = NamedControl.kr(\out2, [0,1]);
+var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 n=m+1;
 
@@ -200,7 +206,7 @@ az = (az+gl).wrap2(pi.neg,pi).wrap(0,0.5pi);
 el = (el+si).wrap2(0.5pi.neg,0.5pi).wrap(0,0.5pi);
 
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
-hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
+hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
 
 x = ((cos(az) * cos(el)) * hx);
@@ -212,13 +218,14 @@ ty = 2.pow((y * 992).round(1) / 992);
 tz = 2.pow((z * 992).round(1) / 992);
 
 temper=(tx*ty*tz);
+amp=(temper.reciprocal*iter.reciprocal);
 ret=(ret+1);
 
 sig1=SinOsc.ar(fund*temper,(temper*pi),temper.reciprocal);
-sig2=SinOsc.ar(fund*temper,(temper*0.5pi),temper.reciprocal);
+sig2=SinOsc.ar(fund*temper,(temper*0.5pi)+0.5pi,temper.reciprocal);
 
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), mix, tz), mul:gain));
-Out.ar(1, LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), mix, tz), mul:gain));
+wrappedOut.value(out1, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), mix, tz), mul:gain), pos:SinOsc.ar((temper*flpn), (temper*pi), amp)));
+wrappedOut.value(out2, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), mix, tz), mul:gain), pos:SinOsc.ar((temper*flpn), (temper*0.5pi), amp)));
 }
 }).add;
 );
