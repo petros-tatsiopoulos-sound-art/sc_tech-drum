@@ -81,8 +81,8 @@ sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.0001pi, mul:1).fold2(limit
 sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limit));
 sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php, mul:0.5).fold2(limit));
 };
-envh=EnvGen.ar(Env.perc(0.001, freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:1);
-envb=EnvGen.ar(Env.perc(0.01, freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
+envh=EnvGen.ar(Env.perc(freqh.reciprocal/100, freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:1);
+envb=EnvGen.ar(Env.perc(freqb.reciprocal/100, freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envb));
 Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envb));
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envh));
