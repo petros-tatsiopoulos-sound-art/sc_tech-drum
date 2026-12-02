@@ -55,19 +55,34 @@ wt = signal.asWavetable;
 (
 {
 var  ph=0, iter=1, freqh, freqb, limit=0.5, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
+//var x, y, z, az, el, angle, mx, my, space=pi, phx, phy, phz, control;
 iter.do{
-freqb = 1*(200/60/2);
-freqh = 1*(200/60);
+
+/*angle=MouseX.kr(pi.neg,pi);
+control = exp(Complex(0,1)*angle);
+mx = control.real;
+my = control.imag;
+az = (mx*pi).clip2(space);
+el = (my*0.5pi).clip2((space/2));
+x=(cos(az) * cos(el))	;
+y=(sin(az) * cos(el));
+z=(sin(el));
+phx=(pi*x);
+phy=(pi*y);
+phz=(pi*z);*/
+
+freqb = 1*(135/60);
+freqh = 6*(135/60);
 //php = (php + ~g).wrap2(pi);
 //php = (php + (pi/iter));
 //php = (php +LFSaw.ar(16, mul:(pi/iter)).abs.round((pi/iter)));
-sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:2).fold2(limit));
-sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.0001pi, mul:2).fold2(limit));
-sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:1).fold2(limit));
-sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php +0.0001pi, mul:1).fold2(limit));
+sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limit));
+sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.0001pi, mul:1).fold2(limit));
+sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limit));
+sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php, mul:0.5).fold2(limit));
 };
-envh=EnvGen.ar(Env.perc(0.01, freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh)), levelScale:1);
-envb=EnvGen.ar(Env.perc(0.01, freqb.reciprocal), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
+envh=EnvGen.ar(Env.perc(0.01, freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:1);
+envb=EnvGen.ar(Env.perc(0.01, freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envb));
 Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envb));
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envh));
@@ -75,8 +90,8 @@ Out.ar(1, LeakDC.ar(FreeVerb.ar( sigh1.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.rec
 
 }.play
 );
-////////////osc
 
+////////////BPF
 (
 {
 	var  ph=0, iter=1, freq, rect=4, limit=0.01,php=0, sig=0, sig1=0,res=0.1;
@@ -98,6 +113,40 @@ Out.ar(1,BPF.ar(sig1,freq,res,res.sqrt.reciprocal * limit.sqrt.reciprocal )*20);
 }.play
 )
 
+
+///////////////////////////////////////percussion
+//////////////////////////////////////drone
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+///////////////////////notes
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////tonal simplex////////////////
 /*~ttheta=[1.57079633, -1.57079633,  1.57079633, -1.57079633,
   0.55357436,  2.58801829, -0.55357436, -2.58801829,
