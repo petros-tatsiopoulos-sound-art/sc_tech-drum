@@ -90,8 +90,8 @@ z = ((sin(el)) * group);
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
 tz = 2.pow((z * 992).round(1) / 992);
-freqb = tempo*(135/60);
-freqh = hat*(135/60)*tempo;
+freqb = tempo*(1 + 2.sqrt);
+freqh = hat*(1 + 2.sqrt)*tempo;
 
 sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limitb));
 sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limitb));
@@ -102,7 +102,7 @@ envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Tr
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
 Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
 
-Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb));
+	Out.ar([0,1], LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb));
 Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal), mul:envh), pos:x.wrap2(1)));
 Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal), mul:envh), pos:y.wrap2(1)));
 }).add;
@@ -166,13 +166,13 @@ attack.postln;
 
 (MIDIdef.cc(\knob8, {|val, num, chan|
 var gain;
-gain = val.linlin(0, 127, 0.1, 1);
+gain = val.linlin(0, 127, 0.1,10);
 gain.postln;
 ~run.set(\gain,gain)}, 8));
 
 (MIDIdef.cc(\knob9, {|val, num, chan|
 var dec;
-dec = val.linlin(0, 127, 0.01, 100);
+dec = val.linlin(0, 127, 0.01, 10);
 dec.postln;
 ~run.set(\dec,dec)}, 9));
 )
@@ -201,10 +201,10 @@ wt = signal.asWavetable;
 
 (
 SynthDef(\wave, {
-arg m=2, drive=0.7, mix=0.33, gain=0.5, flpn=55, fund=220;
+arg m=2, drive=0.7, mix=0.33, gain=0.1, flpn=55, fund=220;
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var az=0, el=0, ret=0, iter=31, return=0;
+var az=0, el=0, ret=0, iter=18, return=0;
 var x, y, z, angle, mx, my, control, amp;
 var tx, ty, tz, hx, hy, hz, sig1, sig2, temper;
 var out1 = NamedControl.kr(\out1, [1,0]);
@@ -241,9 +241,10 @@ wrappedOut.value(out2, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), mix, 
 }
 }).add;
 );
-
+(
 ~runs=Synth.new(\wave).register;
-
+~run=Synth.new(\tech).register;
+s.record)
 
 
 
