@@ -77,7 +77,7 @@ freqh = 8*(135/60);
 //php = (php + (pi/iter));
 //php = (php +LFSaw.ar(16, mul:(pi/iter)).abs.round((pi/iter)));
 sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limit));
-sigb1 = sigb1+ (Osc.ar(~w.bufnum,freqb, phase:php +0.0001pi, mul:1).fold2(limit));
+sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.0001pi, mul:1).fold2(limit));
 sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limit));
 sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php, mul:0.5).fold2(limit));
 };
