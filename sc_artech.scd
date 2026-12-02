@@ -65,9 +65,9 @@ wt = signal.asWavetable;
 
 (
 {
-var  ph=0, iter=1, freqh, freqb, limit=1, php=0, m=2, n=3;
+var  ph=0, iter=1, freqh, freqb, limith=1, limitb=1, php=0, m=2, n=3;
 var sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, attack=100, gain=1;
-var x, y, z, az, el, angle, mx, my, control, mix, reson=3;
+var x, y, z, az, el, angle, mx, my, control, mix, reson=3, tx, ty, tz;
 
 mix=	0.5;
 angle=SinOsc.kr(3,mul:0.5pi);
@@ -79,64 +79,25 @@ el = (my*0.5pi);
 x = ((cos(az) * cos(el)) * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
 y = ((sin(az) * cos(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
 z = ((sin(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
+tx = 2.pow((x * 496).round(1) / 992);
+ty = 2.pow((y * 496).round(1) / 992);
+tz = 2.pow((z * 496).round(1) / 992);
 freqb = 1*(135/60);
 freqh = 8*(135/60);
-sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limit));
-sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limit));
-sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limit));
-sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2(limit));
+sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limitb));
+sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limitb));
+sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limith));
+sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2(limith));
 
 envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
-Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), z.abs, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), z.abs, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), x.wrap(1).abs, mul:limit.sqrt.reciprocal), mul:envh), pos:x));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), y.wrap(1).abs, mul:limit.sqrt.reciprocal), mul:envh), pos:y));
+Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz.wrap(0,1), mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limit.sqrt.reciprocal), mul:envh), pos:x.wrap2(1)));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limit.sqrt.reciprocal), mul:envh), pos:y.wrap2(1)));
 
 }.play
 );
-
-
-
-
-
-
-
-
-////////////BPF
-(
-{
-	var  ph=0, iter=1, freq, rect=4, limit=0.01,php=0, sig=0, sig1=0,res=0.1;
-//BPF.ar((Osc.ar(~w.bufnum, (freq * temper), phase:ph, mul:amps).abs*SinOsc.ar((freq * temper), phase:ph, mul:amps)), (freq * temper), rez);
-iter.do{
-
-		// ph = (ph + ~g).wrap2(pi);
-	//php = (php + (pi/iter));
-
-		freq = (180/60)*2;
-		freq=110;
-		sig = sig + (Osc.ar(~w.bufnum,freq , phase:php, mul:1).fold2(limit));
-		sig1 = sig1+ (Osc.ar(~w.bufnum,freq, phase:php +05pi, mul:1).fold2(limit));
-	};
-	Out.ar(0,BPF.ar(sig,freq,res,res.sqrt.reciprocal * limit.sqrt.reciprocal )*20);
-Out.ar(1,BPF.ar(sig1,freq,res,res.sqrt.reciprocal * limit.sqrt.reciprocal )*20);
-
-	//	Out.ar(0,Mix.ar([sig,sig1]));
-}.play
-)
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
