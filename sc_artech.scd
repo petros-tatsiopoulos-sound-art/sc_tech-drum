@@ -32,7 +32,7 @@ Buffer.freeAll;
 signal=Signal.sineFill(~signalSize,~array,ph);
 wt = signal.asWavetable;
 ~wp.loadCollection(wt);
-signal.plot;
+//signal.plot;
 }.value;
 );
 ( ~w= Buffer.alloc(s,~bufferSizer);
@@ -54,25 +54,24 @@ wt = signal.asWavetable;
 
 (
 {
-var  ph=0, iter=1, freq, freqb, limit=0.5, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
-
+var  ph=0, iter=1, freqh, freqb, limit=0.5, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
 iter.do{
-freqb = (200/60/2);
-freq = (200/60);
+freqb = 1*(200/60/2);
+freqh = 1*(200/60);
 //php = (php + ~g).wrap2(pi);
 //php = (php + (pi/iter));
 //php = (php +LFSaw.ar(16, mul:(pi/iter)).abs.round((pi/iter)));
-sigb = sigb + (Osc.ar(~wp.bufnum,freq , phase:php, mul:2).fold2(limit));
-sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freq, phase:php +0.0001pi, mul:2).fold2(limit));
-sigh = sigh + (Osc.ar(~w.bufnum,freq , phase:php, mul:1).fold2(limit));
-sigh1 = sigh1+ (Osc.ar(~w.bufnum,freq, phase:php +0.5pi, mul:1).fold2(limit));
+sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:2).fold2(limit));
+sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.0001pi, mul:2).fold2(limit));
+sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:1).fold2(limit));
+sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php +0.0001pi, mul:1).fold2(limit));
 };
-envh=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freq)), levelScale:1);
-envb=EnvGen.ar(Env.perc(0.01,0.1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envh));
-Out.ar(1, LeakDC.ar(FreeVerb.ar( sigh1.fold2(3.sqrt), 0.333, 0.7, mul:limit.sqrt.reciprocal), mul:envh));
+envh=EnvGen.ar(Env.perc(0.01, freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh)), levelScale:1);
+envb=EnvGen.ar(Env.perc(0.01, freqb.reciprocal), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envh));
+Out.ar(1, LeakDC.ar(FreeVerb.ar( sigh1.fold2(3.sqrt), 0.2, 1, mul:limit.sqrt.reciprocal), mul:envh));
 
 }.play
 );
