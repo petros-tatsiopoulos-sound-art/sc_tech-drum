@@ -54,10 +54,9 @@ wt = signal.asWavetable;
 
 (
 {
-var  ph=0, iter=1, freqh, freqb, limit=0.5, php=0, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, attack=100;
+var  ph=0, iter=1, freqh, freqb, limit=1, php=0;
+var sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, attack=100, gain=1;
 //var x, y, z, az, el, angle, mx, my, space=pi, phx, phy, phz, control;
-iter.do{
-
 /*angle=MouseX.kr(pi.neg,pi);
 control = exp(Complex(0,1)*angle);
 mx = control.real;
@@ -70,23 +69,19 @@ z=(sin(el));
 phx=(pi*x);
 phy=(pi*y);
 phz=(pi*z);*/
-
 freqb = 1*(135/60);
 freqh = 8*(135/60);
-//php = (php + ~g).wrap2(pi);
-//php = (php + (pi/iter));
-//php = (php +LFSaw.ar(16, mul:(pi/iter)).abs.round((pi/iter)));
 sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limit));
-sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.0001pi, mul:1).fold2(limit));
+sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.001pi.rand2, mul:1).fold2(limit));
 sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limit));
 sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php, mul:0.5).fold2(limit));
-};
-envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:1);
-envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:1);
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(3.sqrt), 0.25, 1, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(3.sqrt), 0.25, 1, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(3.sqrt), 0.5, 1, mul:limit.sqrt.reciprocal), mul:envh));
-Out.ar(1, LeakDC.ar(FreeVerb.ar( sigh1.fold2(3.sqrt), 0.5, 1, mul:limit.sqrt.reciprocal), mul:envh));
+
+envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
+envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), 0.25, 1, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), 0.25, 1, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), 0.5, 1, mul:limit.sqrt.reciprocal), mul:envh));
+Out.ar(1, LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), 0.5, 1, mul:limit.sqrt.reciprocal), mul:envh));
 
 }.play
 );
