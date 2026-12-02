@@ -1,3 +1,20 @@
+(
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////server////////////////
+s.options.memSize=8192*16;
+s.options.numWireBufs = 64*4;
+s.options.maxNodes = 1024*2;
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////interface////////////////
+s.options.numOutputBusChannels=3;
+//s.options.numInputBusChannels=2;
+s.options.sampleRate = 44100;
+//s.options.device= ("ASIO : ASIO4ALL t2");
+//ServerOptions.inDevices
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////recording settings////////////////
+//s.recChannels=2;
+//s.recHeaderFormat="aiff"
+//s.recSampleFormat="intemper6"
+)
+
 s.boot
 
 (
@@ -7,12 +24,6 @@ thisThread.randSeed = 1923;
 ~b=~count.collect{0.5pi.rand2};
 ~theta=~count.collect{|i| ~a.[i]};
 ~phi=~count.collect{|i| ~b.[i]};
-)
-
-
-({
-
-}.play;
 )
 
 
@@ -54,37 +65,46 @@ wt = signal.asWavetable;
 
 (
 {
-var  ph=0, iter=1, freqh, freqb, limit=1, php=0;
+var  ph=0, iter=1, freqh, freqb, limit=1, php=0, m=2, n=3;
 var sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, attack=100, gain=1;
-//var x, y, z, az, el, angle, mx, my, space=pi, phx, phy, phz, control;
-/*angle=MouseX.kr(pi.neg,pi);
+var x, y, z, az, el, angle, mx, my, phx, phy, phz, control, mix;
+
+mix=	0.5;
+angle=SinOsc.kr(55,mul:0.5pi);
 control = exp(Complex(0,1)*angle);
 mx = control.real;
 my = control.imag;
-az = (mx*pi).clip2(space);
-el = (my*0.5pi).clip2((space/2));
-x=(cos(az) * cos(el))	;
-y=(sin(az) * cos(el));
-z=(sin(el));
+az = (mx*pi);
+el = (my*0.5pi);
+x=(cos(az) * cos(el))*(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+y=(sin(az) * cos(el))*((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
+z=(sin(el))*((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
 phx=(pi*x);
 phy=(pi*y);
-phz=(pi*z);*/
+phz=(pi*z);
 freqb = 1*(135/60);
 freqh = 8*(135/60);
 sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limit));
-sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.001pi.rand2, mul:1).fold2(limit));
+sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limit));
 sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limit));
-sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php, mul:0.5).fold2(limit));
+sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2(limit));
 
 envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), 0.25, 1, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), 0.25, 1, mul:limit.sqrt.reciprocal), mul:envb));
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), 0.5, 1, mul:limit.sqrt.reciprocal), mul:envh));
-Out.ar(1, LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), 0.5, 1, mul:limit.sqrt.reciprocal), mul:envh));
+Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), z.abs, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), z.abs, mul:limit.sqrt.reciprocal), mul:envb));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), x.wrap(1).abs, mul:limit.sqrt.reciprocal), mul:envh), pos:x));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), y.wrap(1).abs, mul:limit.sqrt.reciprocal), mul:envh), pos:y));
 
 }.play
 );
+
+
+
+
+
+
+
 
 ////////////BPF
 (
@@ -109,6 +129,60 @@ Out.ar(1,BPF.ar(sig1,freq,res,res.sqrt.reciprocal * limit.sqrt.reciprocal )*20);
 )
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//////////////midi
+(MIDIClient.init;  MIDIIn.connect;
+//MIDIFunc.trace(true);
+
+(MIDIdef.cc(\knob0, {|val, num, chan|
+var tempo;
+tempo = val.linlin(0, 127, (~stream/256), (~stream/16));
+tempo.postln;
+~tempo = tempo}, 0));
+
+(MIDIdef.cc(\knob1, {|val, num, chan|
+var hz, state;
+state = val.linlin(0, 127, (992*1).neg, (992*4));
+hz = 2.pow(state/992);
+hz.postln;
+~fund = (~stream * hz)}, 1));
+
+(MIDIdef.cc(\knob2, {|val, num, chan|
+var dur, state;
+dur = val.linlin(0, 127, (16256*0).neg, (16256*4));
+state = 2.pow(dur/16256);
+state.postln;
+~decay_r = state}, 2));
+
+(MIDIdef.cc(\knob3, {|val, num, chan|
+var dur, state;
+dur = val.linlin(0, 127, (16256*0).neg, (16256*4));
+state = 2.pow(dur/16256);
+state.postln;
+~decay_l = state}, 3));
+
+(MIDIdef.cc(\knob4, {|val, num, chan|
+var level,state;
+level = val.linlin(0, 127, (16256*5).neg, (16256*4));
+state = 2.pow(level/16256);
+state.postln;
+~level = state}, 4));
+)
 ///////////////////////////////////////percussion
 //////////////////////////////////////drone
 
