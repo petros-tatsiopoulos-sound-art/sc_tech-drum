@@ -67,21 +67,18 @@ wt = signal.asWavetable;
 {
 var  ph=0, iter=1, freqh, freqb, limit=1, php=0, m=2, n=3;
 var sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb, attack=100, gain=1;
-var x, y, z, az, el, angle, mx, my, phx, phy, phz, control, mix;
+var x, y, z, az, el, angle, mx, my, control, mix, reson=3;
 
 mix=	0.5;
-angle=SinOsc.kr(55,mul:0.5pi);
+angle=SinOsc.kr(3,mul:0.5pi);
 control = exp(Complex(0,1)*angle);
 mx = control.real;
 my = control.imag;
 az = (mx*pi);
 el = (my*0.5pi);
-x=(cos(az) * cos(el))*(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
-y=(sin(az) * cos(el))*((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
-z=(sin(el))*((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
-phx=(pi*x);
-phy=(pi*y);
-phz=(pi*z);
+x = ((cos(az) * cos(el)) * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
+y = ((sin(az) * cos(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
+z = ((sin(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
 freqb = 1*(135/60);
 freqh = 8*(135/60);
 sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limit));
