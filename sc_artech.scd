@@ -19,11 +19,11 @@ thisThread.randSeed = 1923;
 (
 Buffer.freeAll;
 (~n=1.neg;
-~array=28.collect{var set;~n=~n+1; set=2.pow(~n/56); ((cos(set*pi) * cos(set*0.5pi))*(sin(set*pi) * cos(set*0.5pi))*(sin((set*0.5pi))))};
+~array=28.collect{var set;~n=~n+1; set=2.pow(~n/56); ((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))};
 ~bufferSize = 2048*4;
 ~signalSize = 1024*4);
 (~nr=1.neg;
-~arrayr=496.collect{var set;~nr=~nr+1; set=2.pow(~nr/992); ((cos(set*pi) * cos(set*0.5pi))*(sin(set*pi) * cos(set*0.5pi))*(sin((set*0.5pi))))};
+~arrayr=496.collect{var set;~nr=~nr+1; set=2.pow(~nr/992); ((cos(pi/set) * cos(0.5pi/set))*(sin(pi/set) * cos(0.5pi/set))*(sin((0.5pi/set))))};
 ~bufferSizer = 2048*8;
 ~signalSizer = 1024*8);
 
@@ -32,7 +32,7 @@ Buffer.freeAll;
 signal=Signal.sineFill(~signalSize,~array,ph);
 wt = signal.asWavetable;
 ~wp.loadCollection(wt);
-//signal.plot;
+signal.plot;
 }.value;
 );
 ( ~w= Buffer.alloc(s,~bufferSizer);
