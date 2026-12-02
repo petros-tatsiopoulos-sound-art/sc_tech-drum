@@ -71,22 +71,18 @@ var x, y, z, az, el, angle, mx, my, control, tx, ty, tz;
 n=m+1;
 angle=SinOsc.kr(pann,mul:0.5pi);
 control = exp(Complex(0,1)*angle);
-
 mx = control.real;
 my = control.imag;
 az = (mx*pi);
 el = (my*0.5pi);
-
 x = ((cos(az) * cos(el)) * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
 y = ((sin(az) * cos(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
 z = ((sin(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
-
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
 tz = 2.pow((z * 992).round(1) / 992);
 freqb = tempo*(135/60);
 freqh = hat*(135/60)*tempo;
-
 sigb = sigb + (Osc.ar(~wp.bufnum,freqb, phase:php, mul:1).fold2(limitb));
 sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold2(limitb));
 sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limith));
@@ -95,7 +91,6 @@ sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2
 envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
 Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
-
 Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb));
 Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal), mul:envh), pos:x.wrap2(1)));
 Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal), mul:envh), pos:y.wrap2(1)));
@@ -164,58 +159,11 @@ gain = val.linlin(0, 127, 0.1, 1);
 gain.postln;
 ~run.set(\gain,gain)}, 8));
 )
+///////////////////////////////////////percussion
+//////////////////////////////////////drone
 
 
-/*(
-(~n1=1.neg;
-~array1=56.collect{var set;~n1=~n1+1; set=2.pow(~n1/56)};
-~bufferSize1 = 2048*4;
-~signalSize1 = 1024*4);
-( ~w1= Buffer.alloc(s,~bufferSize1);
-{var signal, wt, ph=[0pi];
-signal=Signal.sineFill(~signalSize1,~array1,ph);
-wt = signal.asWavetable;
-~w1.loadCollection(wt);
-//signal.plot;
-}.value;
-);
-)
 
-///////////////capacitance
-(~gold = (2pi - (2pi / ((1 + 5.sqrt) / 2))); ~silver = (2pi - (2pi / ((1 + 2.sqrt)))));
-~count=16; thisThread.randSeed = 1923; ~nth=0; ~nph=0;
-~a=~count.collect{~nth=(~nth+(pi/~count)).wrap(0,0.5pi)}; ~b=~count.collect{~nph=(~nph+(0.5pi/~count)).wrap(0,0.5pi)};
-~theta=~count.collect{|i| ~a.[i]}; ~phi=~count.collect{|i| ~b.[i]};*/
-
-(
-SynthDef(\wave, {
-var x, y, z, az, el, angle, mx, my, control, tx, ty, tz, iter=16, return=0, m=1, drive, mix=1, gain=1;
-var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2))), si=(2pi - (2pi / ((1 + 2.sqrt))));
-var az=0, el=0, sig1, sig2, fund, temper;
-
-iter.do{
-n=m+1;
-az = (az+gl).wrap(0,0.5pi);
-el = (el+si).wrap(0,0.5pi);
-
-x = ((cos(az) * cos(el)) * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
-y = ((sin(az) * cos(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
-z = ((sin(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
-tx = 2.pow((x * 992).round(1) / 992);
-ty = 2.pow((y * 992).round(1) / 992);
-tz = 2.pow((z * 992).round(1) / 992);
-temper=(tx*ty*tz);
-
-sig1=SinOsc.ar(fund*temper,(temper*pi),temper.reciprocal);
-sig2=SinOsc.ar(fund*temper,(temper*0.5pi),temper.reciprocal);
-
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), mix, tz), mul:gain));
-Out.ar(1, LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), mix, tz), mul:gain));
-}
-}).add;
-);
-
-~runs=Synth.new(\wave).register;
 
 
 
