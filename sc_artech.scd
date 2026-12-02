@@ -64,9 +64,9 @@ wt = signal.asWavetable;
 
 (
 SynthDef(\tech, {
-arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1;
+arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1, dec=1;
 var freqh, freqb, php=0, n, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
-var x, y, z, az, el, angle, mx, my, control, tx, ty, tz;
+var x, y, z, az, el, angle, mx, my, control, tx, ty, tz, group, hx, hy, hz;
 
 n=m+1;
 angle=SinOsc.kr(pann,mul:0.5pi);
@@ -77,9 +77,15 @@ my = control.imag;
 az = (mx*pi);
 el = (my*0.5pi);
 
-x = ((cos(az) * cos(el)) * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
-y = ((sin(az) * cos(el)) * (Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
-z = ((sin(el)) * (Complex(sin(el*n),sin(el*n)).rho));
+hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+hz=(Complex(sin(el*n),sin(el*n)).rho);
+
+group=(hx*hy*hz);
+
+x = ((cos(az) * cos(el)) * group);
+y = ((sin(az) * cos(el)) * group);
+z = ((sin(el)) * group);
 
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
@@ -92,8 +98,8 @@ sigb1 = sigb1+ (Osc.ar(~wp.bufnum,freqb, phase:php +0.00001pi.rand2, mul:1).fold
 sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limith));
 sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2(limith));
 
-envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal/1), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
-envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/1), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
+envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
+envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
 Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
 
 Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb));
@@ -154,7 +160,7 @@ hat.postln;
 
 (MIDIdef.cc(\knob7, {|val, num, chan|
 var attack;
-attack = val.linlin(0, 127, 10, 1000);
+attack = val.linlin(0, 127, 1, 1000);
 attack.postln;
 ~run.set(\attack,attack)}, 7));
 
@@ -163,6 +169,12 @@ var gain;
 gain = val.linlin(0, 127, 0.1, 1);
 gain.postln;
 ~run.set(\gain,gain)}, 8));
+
+(MIDIdef.cc(\knob9, {|val, num, chan|
+var dec;
+dec = val.linlin(0, 127, 0.01, 100);
+dec.postln;
+~run.set(\dec,dec)}, 9));
 )
 
 
