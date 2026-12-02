@@ -78,8 +78,8 @@ az = (mx*pi);
 el = (my*0.5pi);
 
 x = ((cos(az) * cos(el)) * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
-y = ((sin(az) * cos(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
-z = ((sin(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
+y = ((sin(az) * cos(el)) * (Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
+z = ((sin(el)) * (Complex(sin(el*n),sin(el*n)).rho));
 
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
@@ -191,20 +191,28 @@ wt = signal.asWavetable;
 SynthDef(\wave, {
 var x, y, z, az, el, angle, mx, my, control, tx, ty, tz, iter=16, return=0, m=1, drive, mix=1, gain=1;
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2))), si=(2pi - (2pi / ((1 + 2.sqrt))));
-var az=0, el=0, sig1, sig2, fund, temper;
+var az=0, el=0, sig1, sig2, fund, temper, ret=0, hx, hy, hz;
+
+n=m+1;
 
 iter.do{
-n=m+1;
-az = (az+gl).wrap(0,0.5pi);
-el = (el+si).wrap(0,0.5pi);
+az = (az+gl).wrap2(pi.neg,pi).wrap(0,0.5pi);
+el = (el+si).wrap2(0.5pi.neg,0.5pi).wrap(0,0.5pi);
 
-x = ((cos(az) * cos(el)) * (Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
-y = ((sin(az) * cos(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
-z = ((sin(el)) * ((Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho)));
+hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
+hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho));
+hz=(Complex(sin(el*n),sin(el*n)).rho);
+
+x = ((cos(az) * cos(el)) * hx);
+y = ((sin(az) * cos(el)) * hy);
+z = ((sin(el)) * hz);
+
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
 tz = 2.pow((z * 992).round(1) / 992);
+
 temper=(tx*ty*tz);
+ret=(ret+1);
 
 sig1=SinOsc.ar(fund*temper,(temper*pi),temper.reciprocal);
 sig2=SinOsc.ar(fund*temper,(temper*0.5pi),temper.reciprocal);
