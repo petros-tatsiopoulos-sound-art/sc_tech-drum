@@ -91,10 +91,10 @@ sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2
 envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
 
-Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
-Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal), mul:envh), pos:x.wrap2(1)));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal), mul:envh), pos:y.wrap2(1)));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), hz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
+Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), hz, mul:limitb.sqrt.reciprocal), mul:envb));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), hx, mul:limith.sqrt.reciprocal), mul:envh), pos:x.wrap2(1)));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), hy, mul:limith.sqrt.reciprocal), mul:envh), pos:y.wrap2(1)));
 }).add;
 );
 
@@ -111,13 +111,13 @@ Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:l
 
 (MIDIdef.cc(\knob0tempo, {|val, num, chan|
 var tempo;
-tempo = val.linlin(0, 127, 1/8, 4).round(1/16);
+tempo = val.linlin(0, 127, 1/16, 8).round(1/16);
 tempo.postln;
 ~run.set(\tempo,tempo)}, 0));
 
 (MIDIdef.cc(\knob1gain, {|val, num, chan|
 var gain;
-gain = val.linlin(0, 127, 0.1,10);
+gain = val.linlin(0, 127, 0.1,3.sqrt);
 gain.postln;
 ~run.set(\gain,gain)}, 1));
 
@@ -125,17 +125,17 @@ gain.postln;
 var mix;
 mix = val.linlin(0, 127, 0.001, 1);
 mix.postln;
-~run.set(\mix,mix)}, 1));
+~run.set(\mix,mix)}, 2));
 
 (MIDIdef.cc(\knob3limithat, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 0.01, 2);
+limit = val.linlin(0, 127, 0.01, 2.sqrt);
 limit.postln;
 ~run.set(\limith,limit)}, 3));
 
 (MIDIdef.cc(\knob4limitkick, {|val, num, chan|
 var limit;
-limit = val.linlin(0, 127, 0.01, 2);
+limit = val.linlin(0, 127, 0.01, 2.sqrt);
 limit.postln;
 ~run.set(\limitb,limit)}, 4));
 )
@@ -165,17 +165,17 @@ wt = signal.asWavetable;
 
 (
 SynthDef(\wave, {
-arg m=2, drive=0.7, mix=0.33, gain=0.1, flpn=55, fund=220;
+arg m=2, drive=0.7, mix=0.33, gain=0.1, flpn=55, fund=220, current=55;
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
 var az=0, el=0, ret=0, iter=18, return=0;
-var x, y, z, angle, mx, my, control, amp;
+var x, y, z, angle, mx, my, control, amp, pann1, pann2;
 var tx, ty, tz, hx, hy, hz, sig1, sig2, temper;
 var out1 = NamedControl.kr(\out1, [1,0]);
 var out2 = NamedControl.kr(\out2, [0,1]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
-n=m+1;
+n=LFSaw.kr(current,mul:31).round(1).asInteger;
 
 iter.do{
 az = (az+gl).wrap2(pi.neg,pi).wrap(0,0.5pi);
@@ -194,21 +194,32 @@ ty = 2.pow((y * 992).round(1) / 992);
 tz = 2.pow((z * 992).round(1) / 992);
 
 temper=(tx*ty*tz);
-amp=(temper.reciprocal*iter.reciprocal);
+amp=(temper.reciprocal * iter.reciprocal);
 ret=(ret+1);
 
-sig1=SinOsc.ar(fund*temper,(temper*pi),temper.reciprocal);
-sig2=SinOsc.ar(fund*temper,(temper*0.5pi)+0.5pi,temper.reciprocal);
+sig1=SinOsc.ar((fund*temper), (temper*pi), amp);
+sig2=SinOsc.ar((fund*temper), (temper*pi)+0.5pi, amp);
 
-wrappedOut.value(out1, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), mix, tz), mul:gain), pos:SinOsc.ar((temper*flpn), (temper*pi), amp)));
-wrappedOut.value(out2, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), mix, tz), mul:gain), pos:SinOsc.ar((temper*flpn), (temper*0.5pi), amp)));
+pann1=SinOsc.ar((temper*flpn), (temper*pi), 1)
+pann2=SinOsc.ar((temper*flpn), (temper*pi)+0.5pi, 1)
+
+wrappedOut.value(out1, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), (mix*hx), hz), mul:gain), pos:pann1));
+wrappedOut.value(out2, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), (mix*hy), hz), mul:gain), pos:pann2));
 }
 }).add;
 );
-(
+
 ~runs=Synth.new(\wave).register;
-~run=Synth.new(\tech).register;
-s.record)
+~runs.set(\m,2, \drive,0.7, \mix,0.33, \gain,0.1, \flpn,55, \fund,220, \current,55)
+
+
+
+
+
+///////////////////////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////runsetrecord
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+(~runs=Synth.new(\wave).register;  ~run=Synth.new(\tech).register;  s.record)
 
 
 
