@@ -16,21 +16,13 @@ s.options.sampleRate = 44100;
 )
 
 s.boot
+s.scope;
+s.meter;
+s.freqscope;
+/s.makeGui(w);
 
-(
-~count=1024;
-thisThread.randSeed = 1923;
-~a=~count.collect{pi.rand2};
-~b=~count.collect{0.5pi.rand2};
-~theta=~count.collect{|i| ~a.[i]};
-~phi=~count.collect{|i| ~b.[i]};
-)
 
-(
-////////definitions
-(~g = (2pi - (2pi / ((1 + 5.sqrt) / 2)));
-~si = (2pi - (2pi / ((1 + 2.sqrt)))));
-);
+//////////////////////////////////////////////////////////////////////////////////////////////////////////δραμο///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 (
 Buffer.freeAll;
 (~n=1.neg;
@@ -60,8 +52,6 @@ wt = signal.asWavetable;
 );
 )
 
-//BPF.ar((Osc.ar(~w.bufnum, (freq * temper), phase:ph, mul:amps).abs*SinOsc.ar((freq * temper), phase:ph, mul:amps)), (freq * temper), rez);
-
 (
 SynthDef(\tech, {
 arg pann=1, mix=0.1, m=2, limith=1, limitb=1, tempo=1, hat=8, attack=100, gain=1, dec=1;
@@ -69,7 +59,7 @@ var freqh, freqb, php=0, n, sigh=0, sigh1=0, sigb=0, sigb1=0, envh, envb;
 var x, y, z, az, el, angle, mx, my, control, tx, ty, tz, group, hx, hy, hz;
 
 n=m+1;
-angle=SinOsc.kr(pann,mul:0.5pi);
+angle=LFSaw.kr(pann,mul:pi);
 control = exp(Complex(0,1)*angle);
 
 mx = control.real;
@@ -99,85 +89,59 @@ sigh = sigh + (Osc.ar(~w.bufnum,freqh , phase:php, mul:0.5).fold2(limith));
 sigh1 = sigh1+ (Osc.ar(~w.bufnum,freqh, phase:php+0.0001pi.rand2, mul:0.5).fold2(limith));
 
 envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Trig.kr(Impulse.kr(freqh)), levelScale:gain);
-envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal/dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
-Out.ar(2, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
+envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
 
-	Out.ar([0,1], LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), tz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
+Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), tz, mul:limitb.sqrt.reciprocal), mul:envb));
 Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), tx, mul:limith.sqrt.reciprocal), mul:envh), pos:x.wrap2(1)));
 Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), ty, mul:limith.sqrt.reciprocal), mul:envh), pos:y.wrap2(1)));
 }).add;
 );
 
 ~run=Synth.new(\tech).register;
+~run.set(\m,2);
+~run.set(\pann,55);
+~run.set(\hat,8);
+~run.set(\attack,100)
+~run.set(\dec,0.5)
 
-
-
-//////////////midi
+//////////////////////////////////////////////////////////////midi
 (MIDIClient.init;  MIDIIn.connect;
 //MIDIFunc.trace(true);
 
-(MIDIdef.cc(\knob0, {|val, num, chan|
+(MIDIdef.cc(\knob0tempo, {|val, num, chan|
 var tempo;
 tempo = val.linlin(0, 127, 1/8, 4).round(1/16);
 tempo.postln;
 ~run.set(\tempo,tempo)}, 0));
 
-(MIDIdef.cc(\knob1, {|val, num, chan|
+(MIDIdef.cc(\knob1gain, {|val, num, chan|
+var gain;
+gain = val.linlin(0, 127, 0.1,10);
+gain.postln;
+~run.set(\gain,gain)}, 1));
+
+(MIDIdef.cc(\knob2mix, {|val, num, chan|
 var mix;
 mix = val.linlin(0, 127, 0.001, 1);
 mix.postln;
 ~run.set(\mix,mix)}, 1));
 
-(MIDIdef.cc(\knob2, {|val, num, chan|
-var m;
-m = val.linlin(0, 127, 0, 31).round(1).asInteger;
-m.postln;
-~run.set(\m,m)}, 2));
-
-(MIDIdef.cc(\knob3, {|val, num, chan|
+(MIDIdef.cc(\knob3limithat, {|val, num, chan|
 var limit;
 limit = val.linlin(0, 127, 0.01, 2);
 limit.postln;
 ~run.set(\limith,limit)}, 3));
 
-(MIDIdef.cc(\knob4, {|val, num, chan|
+(MIDIdef.cc(\knob4limitkick, {|val, num, chan|
 var limit;
 limit = val.linlin(0, 127, 0.01, 2);
 limit.postln;
 ~run.set(\limitb,limit)}, 4));
-
-(MIDIdef.cc(\knob5, {|val, num, chan|
-var pann;
-pann = val.linlin(0, 127, 0.1, 256).round(1/16);
-pann.postln;
-~run.set(\pann,pann)}, 5));
-
-(MIDIdef.cc(\knob6, {|val, num, chan|
-var hat;
-hat = val.linlin(0, 127, 1, 16).round(1).asInteger;
-hat.postln;
-~run.set(\hat,hat)}, 6));
-
-(MIDIdef.cc(\knob7, {|val, num, chan|
-var attack;
-attack = val.linlin(0, 127, 1, 1000);
-attack.postln;
-~run.set(\attack,attack)}, 7));
-
-(MIDIdef.cc(\knob8, {|val, num, chan|
-var gain;
-gain = val.linlin(0, 127, 0.1,10);
-gain.postln;
-~run.set(\gain,gain)}, 8));
-
-(MIDIdef.cc(\knob9, {|val, num, chan|
-var dec;
-dec = val.linlin(0, 127, 0.01, 10);
-dec.postln;
-~run.set(\dec,dec)}, 9));
 )
 
-
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////δρονο
 /*(
 (~n1=1.neg;
 ~array1=56.collect{var set;~n1=~n1+1; set=2.pow(~n1/56)};
