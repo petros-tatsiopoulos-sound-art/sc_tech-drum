@@ -1,10 +1,10 @@
 (
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////server////////////////
 s.options.memSize=8192*16;
-s.options.numWireBufs = 64*4;
-s.options.maxNodes = 1024*2;
+s.options.numWireBufs = 64*16;
+s.options.maxNodes = 1024*16;
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////interface////////////////
-s.options.numOutputBusChannels=3;
+s.options.numOutputBusChannels=8;
 //s.options.numInputBusChannels=2;
 s.options.sampleRate = 44100;
 //s.options.device= ("ASIO : ASIO4ALL t2");
@@ -70,12 +70,11 @@ el = (my*0.5pi);
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
-
 group=(hx*hy*hz);
 
-x = ((cos(az) * cos(el)) * group);
-y = ((sin(az) * cos(el)) * group);
-z = ((sin(el)) * group);
+x = ((cos(az) * cos(el)));
+y = ((sin(az) * cos(el)));
+z = ((sin(el)));
 
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
@@ -93,8 +92,8 @@ envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), ga
 
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), hz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
 Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), hz, mul:limitb.sqrt.reciprocal), mul:envb));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), hx, mul:limith.sqrt.reciprocal), mul:envh), pos:x.wrap2(1)));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), hy, mul:limith.sqrt.reciprocal), mul:envh), pos:y.wrap2(1)));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), hx, mul:limith.sqrt.reciprocal), mul:envh), pos:x));
+Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), hy, mul:limith.sqrt.reciprocal), mul:envh), pos:y));
 }).add;
 );
 
@@ -165,14 +164,14 @@ wt = signal.asWavetable;
 
 (
 SynthDef(\wave, {
-arg m=2, drive=0.7, mix=0.33, gain=0.1, pann_spread=55, fund=220, current=55, pann_field=2;
+arg m=2, drive=0.7, mix=0.33, gain=0.1, pann_spread=55, fund=220, current=55, pann_field=2, az=pi.rand2;
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var az=0, el=0, ret=0, iter=18, return=0;
+var el=0, ret=0, iter=18, return=0;
 var x, y, z, angle, mx, my, control, amp, pann1, pann2;
 var tx, ty, tz, hx, hy, hz, sig1, sig2, temper;
-var out1 = NamedControl.kr(\out1, [1,0]);
-var out2 = NamedControl.kr(\out2, [0,1]);
+var out1 = NamedControl.kr(\out1, [0,1,2,3,4,5,6,7]);
+var out2 = NamedControl.kr(\out2, [0,1,2,3,4,5,6,7].reverse);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 n=LFSaw.kr(current,mul:31).round(1).asInteger;
@@ -185,9 +184,7 @@ hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
 
-x = ((cos(az) * cos(el)) * hx);
-y = ((sin(az) * cos(el)) * hy);
-z = ((sin(el)) * hz);
+x = ((cos(az) * cos(el)));  y = ((sin(az) * cos(el)));  z = ((sin(el)));
 
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
@@ -200,17 +197,29 @@ ret=(ret+1);
 sig1=SinOsc.ar((fund*temper), (temper*pi), amp);
 sig2=SinOsc.ar((fund*temper), (temper*pi)+0.5pi, amp);
 
-pann1=SinOsc.ar((temper*pann_spread), (temper*pi), 1)
-pann2=SinOsc.ar((temper*pann_spread), (temper*pi)+0.5pi, 1)
+pann1=SinOsc.ar((temper*pann_spread), (temper*pi), 1);
+pann2=SinOsc.ar((temper*pann_spread), (temper*pi)+0.5pi, 1);
 
-wrappedOut.value(out1, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), (mix*hx), hz), mul:gain), pos:pann1, width:pann_field));
-wrappedOut.value(out2, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), (mix*hy), hz), mul:gain), pos:pann2, width:pann_field));
+wrappedOut.value(out1, PanAz.ar(8,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), (mix*hx), hz), mul:gain), pos:pann1, width:pann_field));
+wrappedOut.value(out2, PanAz.ar(8,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), (mix*hy), hz), mul:gain), pos:pann2, width:pann_field));
 }
 }).add;
 );
 
 ~runs=Synth.new(\wave).register;
-~runs.set(\m,2, \drive,0.7, \mix,0.33, \gain,0.1, \pann_spread,55, \fund,220, \current,55, \pann_field,2)
+
+(
+~runs.set(
+
+	\m,0, \drive,1, \mix,0.01,
+
+	\gain,1, \pann_spread,1, \fund,256,
+
+	\current,0.1, \pann_field,2, \az,0.3pi.wrap2(pi.neg,pi),
+
+	\out1, [0,1,2,3,4,5,6,7], \out2, [0,1,2,3,4,5,6,7].reverse)
+	//\out1, (0..7).rotate(8.rand), \out2, (0..7).rotate(8.rand))
+)
 
 
 
@@ -306,7 +315,7 @@ var n = 2048;
 ~s2=Pseq(~idx1,inf).asStream;
 
 //~scset = 256.collect{var n=1.neg; n=n+1};
-////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////fusion cosmography animation
 0.01.wait;
 ({
 var data = [], window, view, plot0, graph, run=true, ssize=1000, indx=0, polytope=128, axis = 0,k=0;
