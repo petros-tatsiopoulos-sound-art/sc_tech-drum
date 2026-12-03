@@ -165,7 +165,7 @@ wt = signal.asWavetable;
 
 (
 SynthDef(\wave, {
-arg m=2, drive=0.7, mix=0.33, gain=0.1, flpn=55, fund=220, current=55;
+arg m=2, drive=0.7, mix=0.33, gain=0.1, pann_spread=55, fund=220, current=55, pann_field=2;
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
 var az=0, el=0, ret=0, iter=18, return=0;
@@ -200,17 +200,17 @@ ret=(ret+1);
 sig1=SinOsc.ar((fund*temper), (temper*pi), amp);
 sig2=SinOsc.ar((fund*temper), (temper*pi)+0.5pi, amp);
 
-pann1=SinOsc.ar((temper*flpn), (temper*pi), 1)
-pann2=SinOsc.ar((temper*flpn), (temper*pi)+0.5pi, 1)
+pann1=SinOsc.ar((temper*pann_spread), (temper*pi), 1)
+pann2=SinOsc.ar((temper*pann_spread), (temper*pi)+0.5pi, 1)
 
-wrappedOut.value(out1, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), (mix*hx), hz), mul:gain), pos:pann1));
-wrappedOut.value(out2, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), (mix*hy), hz), mul:gain), pos:pann2));
+wrappedOut.value(out1, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), (mix*hx), hz), mul:gain), pos:pann1, width:pann_field));
+wrappedOut.value(out2, PanAz.ar(2,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), (mix*hy), hz), mul:gain), pos:pann2, width:pann_field));
 }
 }).add;
 );
 
 ~runs=Synth.new(\wave).register;
-~runs.set(\m,2, \drive,0.7, \mix,0.33, \gain,0.1, \flpn,55, \fund,220, \current,55)
+~runs.set(\m,2, \drive,0.7, \mix,0.33, \gain,0.1, \pann_spread,55, \fund,220, \current,55, \pann_field,2)
 
 
 
