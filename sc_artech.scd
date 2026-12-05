@@ -19,7 +19,7 @@ s.boot
 s.scope;
 s.meter;
 s.freqscope;
-/s.makeGui(w);
+s.makeGui(w);
 
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////δραμο///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -91,9 +91,11 @@ envh=EnvGen.ar(Env.perc((freqh.reciprocal / attack), freqh.reciprocal), gate: Tr
 envb=EnvGen.ar(Env.perc((freqb.reciprocal / attack), freqb.reciprocal / dec), gate: Trig.kr(Impulse.kr(freqb)), levelScale:gain);
 
 Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb.fold2(2.sqrt), (mix/2), hz.wrap(0,1), mul:limitb.sqrt.reciprocal), mul:envb));
-Out.ar(1, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), hz, mul:limitb.sqrt.reciprocal), mul:envb));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), hx, mul:limith.sqrt.reciprocal), mul:envh), pos:x));
-Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), hy, mul:limith.sqrt.reciprocal), mul:envh), pos:y));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigb1.fold2(2.sqrt), (mix/2), hz, mul:limitb.sqrt.reciprocal), mul:envb));
+Out.ar(0, LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), hx, mul:limith.sqrt.reciprocal), mul:envh));
+Out.ar(0, LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), hy, mul:limith.sqrt.reciprocal), mul:envh));
+//Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar(sigh.fold2(2.sqrt), (mix/1), hx, mul:limith.sqrt.reciprocal), mul:envh), pos:x));
+//Out.ar(0, Pan2.ar(LeakDC.ar(FreeVerb.ar( sigh1.fold2(2.sqrt), (mix/1), hy, mul:limith.sqrt.reciprocal), mul:envh), pos:y));
 }).add;
 );
 
@@ -147,6 +149,29 @@ limit.postln;
 ~a=~count.collect{~nth=(~nth+(pi/~count)).wrap(0,0.5pi)}; ~b=~count.collect{~nph=(~nph+(0.5pi/~count)).wrap(0,0.5pi)};
 ~theta=~count.collect{|i| ~a.[i]}; ~phi=~count.collect{|i| ~b.[i]};*/
 
+(
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////server////////////////
+s.options.memSize=8192*16;
+s.options.numWireBufs = 64*16;
+s.options.maxNodes = 1024*16;
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////interface////////////////
+s.options.numOutputBusChannels=8;
+//s.options.numInputBusChannels=2;
+s.options.sampleRate = 44100;
+//s.options.device= ("ASIO : ASIO4ALL t2");
+//ServerOptions.inDevices
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////recording settings////////////////
+//s.recChannels=2;
+//s.recHeaderFormat="aiff"
+//s.recSampleFormat="intemper6"
+)
+
+s.boot
+s.scope;
+s.meter;
+s.freqscope;
+s.makeGui(w);
+
 /////////////spherical harmonic torus collapse on z at harmonics 1,3,5,7....
 (
 (~n=1.neg;~array=496.collect{~n=~n+1;2.pow(~n/992)};
@@ -162,32 +187,34 @@ signal=Signal.sineFill(~signalSize,~array,ph);  wt = signal.asWavetable;  ~w.loa
 
 (
 SynthDef(\wave, {
-arg m=2, n=1, drive=0.7, mix=0.33, gain=1, fund=8, mod=1,
-	   pann_field=2, shape=1, resonance=0.1, attack=0.01, decay=2;
+arg m=1, n=1, drive=2, mix=0.1, gain=1, fund=16, mod=0.1, lfo=1,
+	   pann_field=2, shape=0.1, resonance=0.1, attack=0.01, decay=2;
 
 var gl=(2pi - (2pi / ((1 + 5.sqrt) / 2)));
 var si=(2pi - (2pi / ((1 + 2.sqrt))));
-var ret=0, iter=18;
-var x, y, z, angle, mx, my, control, amp, pann, az ,el;
+var ret=0, iter=8, spacor=8, set, pos1, pos2;
+var x, y, z, angle, mx, my, control, amp, pann, az=0 ,el=0;
 var tx, ty, tz, hx, hy, hz, sig1, sig2, temper, env, freq;
-var out1 = NamedControl.kr(\out1, [0,1,2,3,4]);
-var out2 = NamedControl.kr(\out2, [0,1,2,3,4]);
+var out1 = NamedControl.kr(\out1, [0,1,2,3,4,5,6,7]);
 var wrappedOut = { |busArray, signalArray|  [busArray, signalArray].flop.do { |pair| Out.ar(pair[0], pair[1])}};
 
 //env=EnvGen.ar(Env.perc(attack, decay), Trig.kr(Impulse.kr((attack+decay).reciprocal)), doneAction:2);
 env=1;
-pann=SinOsc.ar(mod, mul: 0.25pi);
+pann=LFSaw.ar(mod, mul: 0.5pi);
 control=exp(Complex(0,1)*pann);
+el = (control.imag*0.5pi);
 
+spacor.do{
 iter.do{
-az = ((control.real*pi)+gl).wrap2(pi.neg,pi);
-el = ((control.imag*0.5pi)+si).wrap2(0.5pi.neg,0.5pi);
+az = (az+si).wrap(((pi/spacor)-0.25pi), ((pi/spacor)+0.25pi));
+el = (el+gl).wrap2(0.5pi);
 
 hx=(Complex(cos(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hy=(Complex(sin(az*m),cos(az*m)).rho * Complex(cos(el*n),cos(el*n)).rho);
 hz=(Complex(sin(el*n),sin(el*n)).rho);
+set=(hx*hy*hz);
 
-x = ((cos(az) * cos(el)));  y = ((sin(az) * cos(el)));  z = ((sin(el)));
+x = ((cos(az) * cos(el)))*set;  y = ((sin(az) * cos(el)))*set;  z = ((sin(el)))*set;
 
 tx = 2.pow((x * 992).round(1) / 992);
 ty = 2.pow((y * 992).round(1) / 992);
@@ -198,34 +225,41 @@ amp=(temper.reciprocal * iter.reciprocal);
 ret=(ret+(pi/iter));
 freq=(fund*iter)	;
 
-//sig1=(SinOsc.ar((freq*temper) , phase:(ret+(temper*pi)), mul:amp));
-//sig2=(SinOsc.ar((freq*temper), phase:(ret+(temper*pi)+0.5pi), mul:amp));
+//sig1=(SinOsc.ar((freq*temper) , phase:(temper*pi), mul:amp));
+//sig2=(SinOsc.ar((freq*temper), phase:(temper*pi)+0.5pi, mul:amp));
 
-sig1=(Osc.ar(~w.bufnum, (freq*temper) , phase:(ret+(temper*pi)), mul:amp).fold2(shape));
-sig2=(Osc.ar(~w.bufnum, (freq*temper), phase:(ret+(temper*pi)+0.5pi), mul:amp).fold2(shape));
+sig1=(Osc.ar(~w.bufnum, (freq*temper) , phase:(temper*pi), mul:amp).fold2(shape));
+sig2=(Osc.ar(~w.bufnum, (freq*temper), phase:(temper*pi)+0.5pi, mul:amp).fold2(shape));
 sig1=BPF.ar(sig1, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
 sig2=BPF.ar(sig2, (freq*temper), resonance, (resonance.sqrt.reciprocal * shape.sqrt.reciprocal));
+pos1=LFSaw.kr(lfo*(z+0));
+pos2=LFSaw.kr(lfo*(z+0));
 
-wrappedOut.value(out1, PanAz.ar(5,LeakDC.ar(FreeVerb.ar(sig1.fold2(drive), (mix*hx), hz), mul:gain), pos:x, width:pann_field, level:env));
-wrappedOut.value(out2, PanAz.ar(5,LeakDC.ar(FreeVerb.ar(sig2.fold2(drive), (mix*hy), hz), mul:gain), pos:y, width:pann_field, level:env));
+wrappedOut.value(out1, PanAz.ar(8,LeakDC.ar(
+FreeVerb.ar(sig1.fold2(drive), (mix*hx).fold(0,1), 1), mul:gain), pos:(pos1+x).wrap2(1), width:(pann_field), level:env));
+wrappedOut.value(out1, PanAz.ar(8,LeakDC.ar(
+FreeVerb.ar(sig2.fold2(drive), (mix*hy).fold(0,1), 1), mul:gain), pos:(pos2+y).wrap2(1), width:(pann_field), level:env));
+};
+az=(az+(pi/spacor));
 }
 }).add;
 );
 
 ~runs=Synth.new(\wave).register;
 
+(~runs.set(
+	\shape,0.1, \resonance,0.01,
+	\m,0, \n,0, \drive,1, \mix,0.1, \fund,16, \mod,64,
+	\attack,0.01, \decay,2, \gain,0.1, \pann_field, 1, \lfo,0.125))
 (
-~runs.set(
-
-	\m,0, \n,1, \drive,1, \mix,0.5, \shape,0.01, \attack,0.01, \decay,2,
-
-	\gain,0.5, \mod,1, \fund,16, \resonance,0.01, \pann_field,5,
-
-	\out1, [0,1,2,3,4], \out2, [0,1,2,3,4].reverse)
-	//\out1, (0..7).rotate(8.rand), \out2, (0..7).rotate(8.rand))
-)
-
-
+~pann = Routine({loop{
+~runs.set(\out1, (0..7).rotate(8.rand));
+(2.reciprocal).wait;
+}});
+);
+~pann.play;
+~pann.stop;
+~pann.pause;
 ///////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////runsetrecord
 /////////////////////////////////////////////////////////////////////////////////////////////////////
